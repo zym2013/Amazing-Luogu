@@ -2627,7 +2627,7 @@ async function all() {
 				{
 					key: "userEloColorEnabled",
 					label: "用户主页用户名 Elo 颜色",
-					desc: "在用户主页按照用户 Elo 修改用户名颜色（紫色≥2000，红色≥1100，橙色≥900，黄色≥700，绿色≥400）",
+					desc: "在用户主页按洛谷官方咕值颜色显示用户名（灰/蓝/绿/橙/红/紫/棕），等级分显示在鼠标悬停提示中",
 					tag: "功能",
 					status: "stable",
 				},
@@ -9455,22 +9455,38 @@ async function all() {
 			}
 			if (currentAMLSettings.userEloColorEnabled && location.pathname.startsWith('/user/')) {
 				try {
-					let username = document.querySelector("#app > div.main-container.lside-nav > main > div > div.l-card > div.user-header-top > div.user-info.desktop-layout > div.luogu-username.user-name > span:nth-child(1)");
-					let elo = JSON.parse(document.getElementById('lentille-context').innerHTML).data.elo;
-					let latestelo = elo ? elo[0].rating : JSON.parse(document.getElementById('lentille-context').innerHTML).data.user.elo.rating;
-					function getColor(elo) {
-						if (elo === "Null") return "#bdb7af";
-						elo = parseInt(elo, 10);
-						if (elo >= 2000) return "#a561c1";
-						if (elo >= 1100) return "#e95849";
-						if (elo >= 900) return "#e88a36";
-						if (elo >= 700) return "#ffcc88";
-						if (elo >= 400) return "#6bbf6b";
-						return "#bdb7af";
+					const username = document.querySelector(
+						"#app > div.main-container.lside-nav > main > div > div.l-card > div.user-header-top > div.user-info.desktop-layout > div.luogu-username.user-name > span:nth-child(1)",
+					);
+					if (!username) {
+						return;
 					}
-					let color = getColor(latestelo);
+					const ctx = document.getElementById("lentille-context");
+					const data = ctx ? JSON.parse(ctx.innerHTML).data || {} : {};
+					const user = data.user || {};
+					// 洛谷官方配色：Cheater→yellow-4, Gray→grey-3, Blue→blue-3,
+					// Green→green-3, Orange→orange-3, Red→pink-3, Purple→purple-3
+					const COLOR_MAP = {
+						Cheater: "#e0a020",
+						Gray: "#bfbfbf",
+						Blue: "#0e90d2",
+						Green: "#5eb95e",
+						Orange: "#e67e22",
+						Red: "#e74c3c",
+						Purple: "#9d3dcf",
+					};
+					// 等级分仅用于 title 提示，配色一律以洛谷官方咕值颜色为准
+					const eloList = Array.isArray(data.elo) ? data.elo : [];
+					const latestElo =
+						(eloList.find((e) => e && e.latest) || eloList[0] || {}).rating ??
+						user.eloValue ??
+						null;
+					const color = COLOR_MAP[user.color] || "#bfbfbf";
 					username.style.color = color;
-					username.title = 'Elo: ' + latestelo;
+					username.title =
+						latestElo != null
+							? `咕值颜色：${user.color || "Gray"} | Elo: ${latestElo}`
+							: `咕值颜色：${user.color || "Gray"}`;
 				} catch (e) {
 					console.debug(e);
 				}
